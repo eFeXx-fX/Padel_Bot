@@ -5,7 +5,7 @@ Quando alguém posta uma lista numerada no grupo, o bot detecta a próxima vaga 
 
 **Stack:** WAHA (WhatsApp API) + N8N (automação) rodando em Docker numa VM GCP.
 
-> **Segredos e credenciais:** cada instalação deste projeto deve ter um documento local chamado `Secreto.md` (nunca commitado) com todas as credenciais, IPs e chaves de acesso. Consulte esse documento para obter os valores do seu `.env`.
+> **Segredos e credenciais:** cada instalação deste projeto deve ter um documento local chamado `Secreto.md` (nunca commitado) com todas as credenciais, IPs e chaves de acesso. Crie (o consulte caso já tenha criado) esse documento para obter os valores do seu `.env`.
 
 ---
 
