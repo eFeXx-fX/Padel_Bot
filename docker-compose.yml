@@ -1,0 +1,31 @@
+services:
+  waha:
+    image: devlikeapro/waha
+    shm_size: '256mb'
+    ports:
+      - "3000:3000"
+    environment:
+      WAHA_API_KEY: "waha-api-key-123"
+      WHATSAPP_HOOK_URL: "http://n8n:5678/webhook/padel-lista"
+      WHATSAPP_HOOK_EVENTS: "message"
+      WHATSAPP_CHROMIUM_ARGS: "--disable-dev-shm-usage --disable-gpu --disable-extensions --no-sandbox"
+    volumes:
+      - waha_data:/app/.waha/media
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n
+    ports:
+      - "5678:5678"
+    environment:
+      WEBHOOK_URL: "http://${VM_EXTERNAL_IP}:5678"
+      N8N_SECURE_COOKIE: "false"
+      N8N_BASIC_AUTH_USER: "admin"
+      N8N_BASIC_AUTH_PASSWORD: "admin123"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+volumes:
+  waha_data:
+  n8n_data:

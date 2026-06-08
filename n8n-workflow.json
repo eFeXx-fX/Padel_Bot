@@ -1,0 +1,196 @@
+{
+  "name": "Padel Lista Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "padel-lista",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000001",
+      "name": "WAHA Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        304
+      ],
+      "webhookId": "padel-lista-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond1",
+              "leftValue": "={{ $json.body.payload.from }}",
+              "rightValue": "@g.us",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond2",
+              "leftValue": "={{ $json.body.payload.fromMe }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-0002-0002-000000000002",
+      "name": "É do grupo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        464,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst payload = data.body.payload || {};\nconst message = payload.body || '';\nconst groupId = payload.from || '';\nconst messageId = payload.id || '';\n\nconst PADEL_GROUPS = [\n  '120363409187337365@g.us',\n  '120363385435024510@g.us'\n];\n\nif (!PADEL_GROUPS.includes(groupId)) {\n  return [{ json: { is_lista: false } }];\n}\n\nif (messageId) {\n  const staticData = $getWorkflowStaticData('global');\n  if (staticData.lastMessageId === messageId) {\n    return [{ json: { is_lista: false } }];\n  }\n  staticData.lastMessageId = messageId;\n}\n\nconst MAX_SLOTS = 6;\nconst MY_NAME = 'JeJê⚡';\n\nconst lines = message.split('\\n');\nconst listPattern = /^\\s*(\\d+)[.\\)\\-\\:]\\s*(.*)/;\nlet slots = [];\nlet lastNum = 0;\n\nfor (const line of lines) {\n  const match = line.match(listPattern);\n  if (match) {\n    const num = parseInt(match[1]);\n    if (num <= lastNum) break;\n    const name = match[2].trim();\n    const isEmpty = name === '' || /^[-_\\s]+$/.test(name) || name === '.';\n    slots.push({ num, name, empty: isEmpty });\n    lastNum = num;\n  }\n}\n\nif (slots.length === 0) {\n  return [{ json: { is_lista: false } }];\n}\n\nconst startsAtOne = slots[0].num === 1;\nconst isSequential = slots.every((s, i) => i === 0 || s.num === slots[i-1].num + 1);\nconst withinRange = slots[slots.length-1].num <= MAX_SLOTS;\nconst is_lista = startsAtOne && isSequential && withinRange;\n\nif (!is_lista) {\n  return [{ json: { is_lista: false } }];\n}\n\nconst jaInscrito = slots.some(s => !s.empty && /jej[e\\xea]/i.test(s.name));\nif (jaInscrito) {\n  return [{ json: { is_lista: true, ja_inscrito: true, proximo_numero: null } }];\n}\n\nconst explicitEmpty = slots.find(s => s.empty);\nconst highestNum = slots[slots.length-1].num;\nconst implicitNext = !explicitEmpty && highestNum < MAX_SLOTS ? highestNum + 1 : null;\nconst proximo_numero = explicitEmpty ? explicitEmpty.num : implicitNext;\n\nif (proximo_numero === null) {\n  return [{ json: { is_lista: true, lista_cheia: true, proximo_numero: null, group_id: groupId } }];\n}\n\nlet updatedLines = [];\nlet slotFilled = false;\n\nfor (const line of lines) {\n  const match = line.match(listPattern);\n  if (match && !slotFilled) {\n    const num = parseInt(match[1]);\n    if (num === proximo_numero) {\n      const sepMatch = line.match(/^\\s*\\d+([.\\)\\-\\:])/);\n      const sep = sepMatch ? sepMatch[1] : '.';\n      const indent = line.match(/^(\\s*)/)[1];\n      updatedLines.push(`${indent}${num}${sep} ${MY_NAME}`);\n      slotFilled = true;\n    } else {\n      updatedLines.push(line);\n    }\n  } else {\n    updatedLines.push(line);\n  }\n}\n\nif (!slotFilled) {\n  updatedLines.push(`${proximo_numero}. ${MY_NAME}`);\n}\n\nreturn [{\n  json: {\n    is_lista: true,\n    proximo_numero,\n    lista_cheia: false,\n    group_id: groupId,\n    mensagem_atualizada: updatedLines.join('\\n')\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0003-0003-0003-000000000003",
+      "name": "Analisa Lista",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond3",
+              "leftValue": "={{ $json.is_lista }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond4",
+              "leftValue": "={{ $json.proximo_numero }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-0004-0004-000000000004",
+      "name": "Tem vaga?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        912,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://waha:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "waha-api-key-123"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chatId: $('Analisa Lista').item.json.group_id, text: $('Analisa Lista').item.json.mensagem_atualizada, session: 'default' }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-0006-0006-000000000006",
+      "name": "Envia Nome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1120,
+        304
+      ]
+    }
+  ],
+  "connections": {
+    "WAHA Webhook": {
+      "main": [
+        [
+          {
+            "node": "É do grupo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É do grupo?": {
+      "main": [
+        [
+          {
+            "node": "Analisa Lista",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Analisa Lista": {
+      "main": [
+        [
+          {
+            "node": "Tem vaga?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem vaga?": {
+      "main": [
+        [
+          {
+            "node": "Envia Nome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
